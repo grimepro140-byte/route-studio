@@ -30,10 +30,15 @@ export function warnings(p,target){
  if(!target.endsWith('Windows')&&all.some(g=>g.exe?.length))messages.push('EXE только для Windows')
  if(!target.endsWith('Android')&&all.some(g=>g.apps?.length))messages.push('Пакеты только для Android')
  if(!target.startsWith('Prizrak')&&target!=='SSClash'&&all.some(g=>g.extra?.length||g.sets?.length)) messages.push('Правила Mihomo и Rule-set пропущены')
+ if(target==='SSClash'&&(p.RuleSetUrls||all.some(g=>[...g.sites,...g.ips].some(x=>/^geo(site|ip):/i.test(x)))))messages.push('Нужны внешние геобазы или провайдеры. Проверьте конфигурацию роутера.')
  if(target==='SSClash')messages.push('Фрагмент для config.yaml. DNS задаётся на роутере. Нужна группа PROXY.')
  return messages
 }
 export function validate(p){
+ for(const [kind,field] of [['geosite','Geositeurl'],['geoip','Geoipurl']]){
+  if(p[field]&&!/^https:\/\//.test(p[field]))throw Error('Требуется HTTPS · '+field)
+  if(p[field]&&references(p).some(ref=>ref.split(':')[1]===kind))throw Error('Выберите один источник '+kind+' · внешний DAT или объединённый каталог')
+ }
  if(!slug.test(p.id)||!p.name.trim()||!orderKeys.includes(p.order)) throw Error('Проверьте имя, ID и порядок правил')
  for(const dns of [p.remote,p.local]){
   if(!/^(DoH|DoU|DoT|TCP)\s+\S+/.test(dns)||dns.startsWith('DoH ')&&!/^DoH \S+ https:\/\/\S+$/.test(dns))throw Error('Для DoH укажите IP и HTTPS-адрес')
@@ -65,7 +70,8 @@ export function exportProfile(p,target){
   config[prefix+'DNSIP']=config[prefix+'Dns']=ip
   config[prefix+'DNSDomain']=url||''
  }
- const rules=[],providers={},urls={}
+ for(const field of ['Geoipurl','Geositeurl'])if(p[field])config[field]=p[field]
+ const rules=[],providers={},urls={...p.RuleSetUrls}
  for(const k of p.order.split('-')){
   const g=group(p,k), prefix=groups[k], dest=names[k]
   const extra=[...g.extra||[]]
@@ -102,11 +108,13 @@ export function exportProfile(p,target){
  return scheme+'://routing/onadd/'+btoa(encoded)
 }
 export function domainRule(v){
+ if(/^geosite:/i.test(v))return 'GEOSITE,'+v.slice(8)
  const match=/^(domain|full|keyword|regexp):(.+)$/.exec(v)
  if(!match)return 'DOMAIN-SUFFIX,'+v
  return ({domain:'DOMAIN-SUFFIX',full:'DOMAIN',keyword:'DOMAIN-KEYWORD',regexp:'DOMAIN-REGEX'})[match[1]]+','+match[2]
 }
 export function ipRule(v){
+ if(/^geoip:/i.test(v))return 'GEOIP,'+v.slice(6)
  const ipv6=v.includes(':')
  return (ipv6?'IP-CIDR6,':'IP-CIDR,')+v+(v.includes('/')?'':ipv6?'/128':'/32')
 }

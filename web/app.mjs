@@ -1,3 +1,4 @@
+import {parseProfile} from './import.mjs'
 import {base,viewer,projects,groups,group,targets,orderKeys,slug,conflicts,warnings,exportProfile,outputName,validate} from './core.mjs'
 const $=id=>document.getElementById(id)
 const repo='https://github.com/grimepro140-byte/route-studio'
@@ -181,6 +182,9 @@ function create(copy){
   const next=structuredClone(p)
   if(!copy){
    for(const k of Object.keys(groups))next[k==='proxy'?'proxyRules':k]={sites:[],ips:[],cats:[]}
+   delete next.RuleSetUrls
+   delete next.Geoipurl
+   delete next.Geositeurl
    next.hosts=[]
    next.proxy=true
    next.fake=false
@@ -400,3 +404,57 @@ async function start(){
  choose(Object.hasOwn(all(),id)?id:published[0].id)
 }
 start().catch(e=>$('state').textContent=e.message)
+function openEditor(editing){
+ const area=dialog(editing?'Редактор JSON':'Импорт профиля')
+ const editor=node('textarea')
+ editor.spellcheck=false
+ editor.style.height='34vh'
+ editor.placeholder='Вставьте JSON или ссылку happ://, incy://, prizrak-box://'
+ editor.value=editing?clean(p):''
+ const id=node('input')
+ id.value=editing?p.id:'import-'+Date.now().toString(36)
+ id.disabled=editing
+ const file=node('input')
+ file.type='file'
+ file.accept='.json,.deeplink,.txt'
+ const info=node('small')
+ const hint=node('small','Профиль Route Studio или роутинг Happ, INCY, Prizrak-Box. Разбор выполняется в браузере.')
+ area.append(hint,file,editor,'ID профиля',id,info)
+ let parsed
+ const apply=button('Открыть в конструкторе',()=>{
+  if(!parsed)return
+  if(editing&&!confirm('Заменить текущий черновик профиля?'))return
+  p=parsed
+  $('expert').checked=Object.keys(groups).some(k=>group(p,k).extra?.length||group(p,k).sets?.length)
+  save()
+  location.hash=p.id
+  close()
+ },'primary')
+ function reset(){
+  parsed=null
+  apply.disabled=true
+  info.textContent=''
+ }
+ reset()
+ editor.oninput=id.oninput=reset
+ file.onchange=async()=>{
+  reset()
+  if(file.files[0])editor.value=await file.files[0].text()
+ }
+ function parse(){
+  reset()
+  try{
+   if(!slug.test(id.value)||(!editing&&Object.hasOwn(all(),id.value)))throw Error('Требуется уникальный ID латиницей в нижнем регистре')
+   const {profile,notes}=parseProfile(editor.value,id.value)
+   parsed=profile
+   const totals=Object.keys(groups).map(k=>groups[k]+' · '+Object.values(group(profile,k)).reduce((sum,list)=>sum+list.length,0))
+   info.textContent=[profile.name,...totals,...notes].join('  /  ')
+   info.className=notes.length?'blockTitle':'direct'
+   apply.disabled=false
+  }catch(e){info.textContent=e.message;info.className='blockTitle'}
+ }
+ $('actions').append(button('Отмена',close),button('Разобрать',parse),apply)
+ editor.focus()
+}
+$('import').onclick=()=>openEditor(false)
+$('editor').onclick=()=>openEditor(true)
