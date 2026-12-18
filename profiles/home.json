@@ -1,0 +1,15 @@
+{
+  "id": "home",
+  "name": "Домашняя сеть",
+  "proxy": true,
+  "fake": false,
+  "chunk": true,
+  "remote": "DoH 8.8.8.8 https://8.8.8.8/dns-query",
+  "local": "DoH 77.88.8.8 https://77.88.8.8/dns-query",
+  "hosts": [],
+  "strategy": "IPIfNonMatch",
+  "order": "block-proxy-direct",
+  "direct": {"sites": [], "ips": ["192.168.0.0/16"], "cats": ["roscomvpn:geosite:private","roscomvpn:geoip:private"]},
+  "proxyRules": {"sites": [], "ips": [], "cats": ["tachyon:geosite:youtube"]},
+  "block": {"sites": [], "ips": [], "cats": ["tachyon:geosite:win_spy"]}
+}
