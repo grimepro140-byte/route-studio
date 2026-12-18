@@ -43,9 +43,15 @@ async function json(url){
  return r.json()
 }
 const storage='route-studio-v1'
+const initial=JSON.parse(localStorage.getItem(storage+'-base')||'{}')
 let published=[],drafts={},p,revision=0
 const all=()=>({...Object.fromEntries(published.map(x=>[x.id,x])),...drafts})
 function save(){
+ if(!Object.hasOwn(initial,p.id)){
+  const previous=published.find(x=>x.id===p.id)
+  initial[p.id]=previous?clean(previous):null
+  localStorage.setItem(storage+'-base',JSON.stringify(initial))
+ }
  drafts[p.id]=p
  localStorage.setItem(storage,JSON.stringify(drafts))
  render()
@@ -226,16 +232,136 @@ function clean(x){
  delete obj.updated
  return JSON.stringify(obj,null,2)
 }
-$('publish').onclick=async()=>{
+let token='',login='',busy=false
+const loginButton=$('login')
+const progress=$('progress')
+function signOut(){
+ token=''
+ login=''
+ loginButton.textContent='Войти в GitHub'
+}
+async function github(url,options={},key=token){
+ const response=await fetch(url,{
+  ...options,cache:'no-store',redirect:'error',
+  headers:{Authorization:'Bearer '+key,Accept:'application/vnd.github+json','Content-Type':'application/json'}
+ })
+ if(response.status===401){
+  signOut()
+  throw Error('GitHub отклонил токен. Проверьте срок действия и войдите снова.')
+ }
+ if(response.status===404&&options.method===undefined)return null
+ if(response.status===403)throw Error('GitHub отказал в доступе. Проверьте права Contents на запись и лимит API.')
+ if([409,422].includes(response.status))throw Error('Конфликт версий или отказ GitHub. Проверьте историю профиля перед повторной публикацией.')
+ if(!response.ok)throw Error('GitHub · HTTP '+response.status)
+ return response.json()
+}
+function authenticate(after){
+ const area=dialog('Вход в GitHub')
+ area.append(node('p','Для публикации нужен Fine-grained token с доступом только к route-studio. В разделе Repository permissions выберите Contents → Read and write.'),
+ link('Создать токен на GitHub','https://github.com/settings/personal-access-tokens/new?name=Route%20Studio&contents=write&expires_in=30'),
+ node('small','Токен хранится в памяти этой вкладки до перезагрузки или выхода. Запросы с токеном отправляются только на api.github.com.'))
+ const input=node('input')
+ input.type='password'
+ input.autocomplete='off'
+ input.placeholder='github_pat_…'
+ const error=node('small','','blockTitle')
+ area.append(input,error)
+ const enter=button('Войти',async()=>{
+  const key=input.value.trim()
+  if(!key.startsWith('github_pat_')){error.textContent='Укажите Fine-grained token';return}
+  enter.disabled=true
+  try{
+   const user=await github('https://api.github.com/user',{},key)
+   const repository=await github(api,{},key)
+   if(!repository?.permissions?.push)throw Error('У аккаунта нет права записи в route-studio.')
+   if(!area.contains(input)||!$('modal').open)return
+   token=key
+   login=user.login
+   loginButton.textContent=login+' · Выйти'
+   input.value=''
+   close()
+   if(after)after()
+  }catch(e){error.textContent=e.message}
+  finally{enter.disabled=false}
+ },'primary')
+ $('modal').addEventListener('close',()=>{input.value=''},{once:true})
+ $('actions').append(button('Отмена',close),enter)
+ input.onkeydown=e=>{if(e.key==='Enter'&&!enter.disabled)enter.click()}
+ input.focus()
+}
+loginButton.onclick=()=>token?signOut():authenticate()
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+async function track(id,sha,text){
+ const runURL=api+'/actions/workflows/pages.yml/runs?head_sha='+sha
+ let run
+ for(let attempt=0;attempt<90;attempt++){
+  await delay(5000)
+  const data=await json(runURL)
+  run=data.workflow_runs.find(x=>x.head_sha===sha)
+  if(!run)continue
+  progress.replaceChildren(link('Сборка '+id+' · '+run.status,run.html_url))
+  if(run.status!=='completed')continue
+  if(run.conclusion!=='success')throw Error('Профиль записан, сборка завершилась со статусом '+run.conclusion+'.')
+  const latest=await json('profiles.json?build='+sha)
+  if(!latest.some(x=>x.id===id&&clean(x)===text))continue
+  published=latest
+  if(drafts[id]&&clean(drafts[id])===text){
+   delete initial[id]
+   localStorage.setItem(storage+'-base',JSON.stringify(initial))
+   delete drafts[id]
+   localStorage.setItem(storage,JSON.stringify(drafts))
+   if(p.id===id)choose(id)
+  }
+  progress.replaceChildren(link('Опубликовано · '+id,run.html_url))
+  return
+ }
+ throw Error('Коммит принят. Проверьте публикацию в GitHub Actions.')
+}
+async function publish(){
+ if(busy)return
  try{
   validate(p)
-  const area=dialog('Публикация · '+p.id)
-  const text=clean(p)
-  const exists=published.some(x=>x.id===p.id)
-  const path=exists?'edit/main/profiles/'+p.id+'.json':'new/main/profiles?filename='+p.id+'.json'
-  area.append(node('p','Профиль будет общедоступным. Проверьте содержимое перед публикацией. Не добавляйте ключи и личные подписки.'),node('pre',text),node('p','Скопируйте JSON, откройте GitHub, замените содержимое файла и нажмите Commit changes. После сборки обновите страницу.'),copy('Скопировать JSON',text),link('Открыть редактор GitHub',repo+'/'+path),link('Ход сборки',repo+'/actions'))
- }catch(e){alert(e.message)}
+  if(!token){authenticate(publish);return}
+  const id=p.id,text=clean(p)
+  if(!confirm('Опубликовать «'+p.name+'» в открытом репозитории route-studio? Все правила и ссылки станут общедоступными.'))return
+  busy=true
+  $('publish').disabled=loginButton.disabled=true
+  progress.textContent='Сверяю профиль…'
+  const path=api+'/contents/profiles/'+id+'.json'
+  const current=await github(path+'?ref=main')
+  const original=published.find(x=>x.id===id)
+  const remote=current?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(current.content),x=>x.charCodeAt(0)))):null
+  if(remote&&clean(remote)===text){
+   if(original&&clean(original)===text){
+    delete initial[id]
+   localStorage.setItem(storage+'-base',JSON.stringify(initial))
+   delete drafts[id]
+    localStorage.setItem(storage,JSON.stringify(drafts))
+    if(p.id===id)choose(id)
+    progress.textContent='Эта версия уже опубликована.'
+    return
+   }
+   throw Error('Эта версия уже записана. Проверьте ход сборки.')
+  }
+  if((Object.hasOwn(initial,id)&&initial[id]!== (remote?clean(remote):null))||Boolean(remote)!==Boolean(original)||remote&&clean(remote)!==clean(original)){
+   throw Error('Профиль изменён на GitHub. Сохраните черновик как копию и сравните с новой версией.')
+  }
+  const bytes=new TextEncoder().encode(text+'\n')
+  const content=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join(''))
+  const body={branch:'main',message:'Publish profile '+id,content,sha:current?.sha}
+  progress.textContent='Записываю профиль…'
+  const saved=await github(path,{method:'PUT',body:JSON.stringify(body)})
+  progress.replaceChildren(link('Записано · ожидаю сборку',saved.commit.html_url))
+  await track(id,saved.commit.sha,text)
+ }catch(e){
+  progress.replaceChildren(node('small',e.message,'blockTitle'),link('Открыть GitHub Actions',repo+'/actions'))
+ }finally{
+  busy=false
+  $('publish').disabled=loginButton.disabled=false
+ }
 }
+$('publish').onclick=publish
+
 $('history').onclick=async()=>{
  const area=dialog('История профиля')
  const path='profiles/'+p.id+'.json'
@@ -268,6 +394,8 @@ async function start(){
  drafts=JSON.parse(localStorage.getItem(storage)||'{}')
  for(const profile of published)if(drafts[profile.id]&&clean(profile)===clean(drafts[profile.id]))delete drafts[profile.id]
  localStorage.setItem(storage,JSON.stringify(drafts))
+ for(const id of Object.keys(initial))if(!drafts[id])delete initial[id]
+ localStorage.setItem(storage+'-base',JSON.stringify(initial))
  const id=location.hash.slice(1)
  choose(Object.hasOwn(all(),id)?id:published[0].id)
 }
