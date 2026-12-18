@@ -1,3 +1,4 @@
+import {yaml,routing} from './routing-import.mjs'
 import {base,groups,group,validate,conflicts} from './core.mjs'
 function strings(items,key){
  if(!Array.isArray(items)||items.some(x=>typeof x!=='string'))throw Error('Ожидается список строк · '+key)
@@ -13,7 +14,7 @@ function decode(text){
  const raw=text.trim()
  if(raw.startsWith('{'))return JSON.parse(raw)
  const match=/^(?:happ|incy|prizrak-box):\/\/(?:auto)?routing\/(?:onadd|add)\/(.+)$/is.exec(raw)
- if(!match)throw Error('Вставьте JSON профиля или ссылку routing/add либо routing/onadd с Base64.')
+ if(!match)return yaml(raw)
  const body=decodeURIComponent(match[1]).replace(/\s/g,'').replaceAll('-','+').replaceAll('_','/')
  const bytes=Uint8Array.from(atob(body),c=>c.charCodeAt(0))
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
@@ -60,7 +61,7 @@ function adapt(src,notes){
 export function parseProfile(text,id){
  const src=decode(text),notes=[]
  if(!src||typeof src!=='object'||Array.isArray(src))throw Error('Ожидается JSON-объект')
- const p=src.direct&&src.proxyRules&&src.block?src:adapt(src,notes)
+ const p=src.direct&&src.proxyRules&&src.block?src:src.routing||src.rules?routing(src,notes):adapt(src,notes)
  p.id=id
  delete p.updated
  for(const key of ['proxy','fake','chunk'])if(typeof p[key]!=='boolean')throw Error('Проверьте переключатель '+key)

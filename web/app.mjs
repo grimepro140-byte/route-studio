@@ -1,4 +1,4 @@
-import {parseProfile} from './import.mjs'
+import {parseProfile} from './import.mjs?v=routing2'
 import {base,viewer,projects,groups,group,targets,orderKeys,slug,conflicts,warnings,exportProfile,outputName,validate} from './core.mjs'
 const $=id=>document.getElementById(id)
 const repo='https://github.com/grimepro140-byte/route-studio'
@@ -405,20 +405,20 @@ async function start(){
 }
 start().catch(e=>$('state').textContent=e.message)
 function openEditor(editing){
- const area=dialog(editing?'Редактор JSON':'Импорт профиля')
+ const area=dialog(editing?'Редактор конфигурации':'Импорт профиля')
  const editor=node('textarea')
  editor.spellcheck=false
  editor.style.height='34vh'
- editor.placeholder='Вставьте JSON или ссылку happ://, incy://, prizrak-box://'
+ editor.placeholder='Вставьте YAML, JSON или ссылку happ://, incy://, prizrak-box://'
  editor.value=editing?clean(p):''
  const id=node('input')
  id.value=editing?p.id:'import-'+Date.now().toString(36)
  id.disabled=editing
  const file=node('input')
  file.type='file'
- file.accept='.json,.deeplink,.txt'
+ file.accept='.json,.yaml,.yml,.deeplink,.txt'
  const info=node('small')
- const hint=node('small','Профиль Route Studio или роутинг Happ, INCY, Prizrak-Box. Разбор выполняется в браузере.')
+ const hint=node('small','SSClash YAML, Xray JSON, Route Studio или роутинг Happ, INCY, Prizrak-Box. Разбор выполняется в браузере.')
  area.append(hint,file,editor,'ID профиля',id,info)
  let parsed
  const apply=button('Открыть в конструкторе',()=>{
