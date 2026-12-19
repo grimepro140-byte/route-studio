@@ -19,3 +19,33 @@ main[hidden]{display:none}
 .router .route-line small:not(.direct,.blockTitle){color:#c8bfd7}
 .router .head h1{min-width:0}
 @media(max-width:1100px){.router .head h1{flex-basis:100%;font-size:23px}.router .head{gap:7px}.router .head button{font-size:14px}}
+#content .field{display:block;min-width:0;margin:13px 0}
+.field strong{font-size:14px;color:#f8e9f4}
+.field small,.tick small{font-size:13px;line-height:1.45;margin:1px 0 5px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#content .tick{padding:10px 12px;border:1px solid #474256;background:#262532;border-radius:10px;margin:9px 0}
+#content .tick[hidden]{display:none}
+.tick small{margin-left:26px}
+.tick input{margin-right:9px}
+.notice{color:#a5ece1;background:#183033;border:1px solid #325859;padding:11px 14px;border-radius:10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chips button,.manage{font-size:13px;color:#ffb6db}
+.chips button{padding:6px 10px;border-radius:18px}
+.manage{float:right}
+.catalog-list{max-height:37vh;overflow:auto;scrollbar-color:#685573 transparent;padding-right:6px}
+.catalog-item{display:grid;grid-template-columns:1fr auto;width:100%;margin-bottom:7px;gap:4px 10px;text-align:left;background:#272637;padding:12px 14px}
+.catalog-item strong{overflow-wrap:anywhere;min-width:0}
+.catalog-item span{color:#92ebd6;font-size:14px}
+.catalog-item small{grid-column:1/-1;margin:0;font-size:13px}
+.catalog-item:hover{border-color:#f093c6}
+.catalog-item:disabled{cursor:default}
+dialog:has(.field){width:min(720px,96vw);padding:0 22px}
+dialog:has(.field)>.head,dialog:has(.field) #actions{position:sticky;z-index:2;background:#1e1d29;padding:15px 0}
+dialog:has(.field)>.head{top:0;border-bottom:1px solid #413c50}
+dialog:has(.field) #actions{bottom:0;border-top:1px solid #413c50}
+dialog:has(.field) #content{margin:8px 0 18px}
+@media(max-width:540px){.pair{display:block}dialog:has(.field){padding:0 12px}.catalog-item{padding:9px}}
+.catalog-row{position:relative}
+.catalog-row .catalog-item{padding-right:94px}
+#content .catalog-row a{position:absolute;right:9px;top:50%;transform:translateY(-50%);margin:0;padding:7px;border-radius:7px;background:#392c40;font-size:13px}
+@media(max-width:500px){.catalog-item{grid-template-columns:1fr}}
