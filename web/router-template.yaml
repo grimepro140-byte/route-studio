@@ -1,0 +1,418 @@
+# SSClash · OpenWrt / Mihomo
+mode: rule
+tproxy-port: 7894
+ipv6: false
+log-level: info
+allow-lan: false
+unified-delay: true
+tcp-concurrent: true
+external-controller: 127.0.0.1:9090
+
+# DNS
+dns:
+  enable: true
+  listen: 0.0.0.0:7874
+  ipv6: false
+  enhanced-mode: redir-host
+  default-nameserver:
+    - https://77.88.8.8/dns-query
+    - https://8.8.8.8/dns-query
+  nameserver-policy:
+    +.polaris-iot.com:
+      - https://77.88.8.8/dns-query
+    +.ru:
+      - https://77.88.8.8/dns-query
+    +.su:
+      - https://77.88.8.8/dns-query
+    +.xn--p1ai:
+      - https://77.88.8.8/dns-query
+    rule-set:category-ip-geo-detect:
+      - https://77.88.8.8/dns-query
+  proxy-server-nameserver:
+    - https://77.88.8.8/dns-query
+    - https://8.8.8.8/dns-query
+  direct-nameserver:
+    - https://77.88.8.8/dns-query
+    - https://8.8.8.8/dns-query
+  direct-nameserver-follow-policy: true
+  nameserver:
+    - https://8.8.8.8/dns-query#PROXY
+    - https://8.8.4.4/dns-query#PROXY
+
+# Состояние
+profile:
+  store-selected: true
+  store-fake-ip: false
+routing-mark: 2
+
+# Распознавание трафика
+sniffer:
+  enable: true
+  sniff:
+    HTTP:
+      ports:
+        - 80
+        - 8080-8880
+      override-destination: true
+    TLS:
+      ports:
+        - 443
+        - 8443
+    QUIC:
+      ports:
+        - 443
+        - 8443
+  skip-domain:
+    - Mijia Cloud
+    - +.lan
+    - +.local
+    - +.push.apple.com
+    - +.apple.com
+
+# Подписки
+proxy-providers:
+  Adman:
+    type: http
+    url: ''
+    path: ./proxy_providers/provider1.yaml
+    interval: 600
+
+# Группы
+proxy-groups:
+  - name: 🛡️ VPN
+    type: select
+    proxies:
+      - ⚡️ Авто
+    include-all: true
+    url: https://www.gstatic.com/generate_204
+  - name: 📺 Youtube
+    type: select
+    include-all: true
+    proxies:
+      - 🛡️ VPN
+    filter: Россия
+  - name: 🎮 Games
+    type: url-test
+    tolerance: 150
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    include-all: true
+    filter: Игры|-reality
+  - name: 🎮 Games (not blocked)
+    type: select
+    proxies:
+      - 🔓 Без VPN
+      - 🎮 Games
+  - name: ⚡️ Авто
+    type: url-test
+    tolerance: 150
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    include-all: true
+    hidden: true
+    exclude-filter: 🇷🇺|Russia|Россия|Обход|Осталось|Игры
+  - name: PROXY
+    type: select
+    hidden: true
+    proxies:
+      - 🛡️ VPN
+  - name: 🔓 Без VPN
+    type: select
+    hidden: true
+    proxies:
+      - DIRECT
+
+# Источники правил
+rule-providers:
+  private-domains:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/private.mrs
+    interval: 2592000
+    path: ./ruleset/geosite-private.mrs
+  category-ru:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-ru.mrs
+    interval: 86400
+    path: ./ruleset/category-ru.mrs
+  whitelist:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/whitelist.mrs
+    interval: 86400
+    path: ./ruleset/whitelist.mrs
+  category-ip-geo-detect:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/runetfreedom/geosite/category-ip-geo-detect.mrs
+    interval: 86400
+    path: ./ruleset/category-ip-geo-detect.mrs
+  microsoft:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/microsoft.mrs
+    interval: 86400
+    path: ./ruleset/microsoft.mrs
+  apple:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/apple.mrs
+    interval: 86400
+    path: ./ruleset/apple.mrs
+  google-play:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/google-play.mrs
+    interval: 86400
+    path: ./ruleset/google-play.mrs
+  epicgames:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/epicgames.mrs
+    interval: 86400
+    path: ./ruleset/epicgames.mrs
+  origin:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/origin.mrs
+    interval: 86400
+    path: ./ruleset/origin.mrs
+  riot:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/riot.mrs
+    interval: 86400
+    path: ./ruleset/riot.mrs
+  escapefromtarkov:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/escapefromtarkov.mrs
+    interval: 86400
+    path: ./ruleset/escapefromtarkov.mrs
+  steam:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/steam.mrs
+    interval: 86400
+    path: ./ruleset/steam.mrs
+  twitch:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/twitch.mrs
+    interval: 86400
+    path: ./ruleset/twitch.mrs
+  pinterest:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/pinterest.mrs
+    interval: 86400
+    path: ./ruleset/pinterest.mrs
+  faceit:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/faceit.mrs
+    interval: 86400
+    path: ./ruleset/faceit.mrs
+  private-ips:
+    behavior: ipcidr
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/private.mrs
+    interval: 2592000
+    path: ./ruleset/geoip-private.mrs
+  direct-ips:
+    behavior: ipcidr
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/direct.mrs
+    interval: 86400
+    path: ./ruleset/direct-ips.mrs
+  github:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/github.mrs
+    interval: 86400
+    path: ./ruleset/github.mrs
+  twitch-ads:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/twitch-ads.mrs
+    interval: 86400
+    path: ./ruleset/twitch-ads.mrs
+  youtube:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/youtube.mrs
+    interval: 86400
+    path: ./ruleset/youtube.mrs
+  telegram:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/telegram.mrs
+    interval: 86400
+    path: ./ruleset/telegram.mrs
+  win-spy:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/win-spy.mrs
+    interval: 86400
+    path: ./ruleset/win-spy.mrs
+  torrent-domains:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/torrent.mrs
+    interval: 86400
+    path: ./ruleset/torrent-domains.mrs
+  roblox-domain:
+    behavior: domain
+    type: http
+    format: mrs
+    url: https://raw.githubusercontent.com/blagodaren/blgdrn-rule-sets/main/ruleset/roblox-domain.mrs
+    interval: 86400
+    path: ./ruleset/roblox-domain.mrs
+  roblox-ip:
+    behavior: ipcidr
+    type: http
+    format: mrs
+    url: https://raw.githubusercontent.com/blagodaren/blgdrn-rule-sets/main/ruleset/roblox-ip.mrs
+    interval: 86400
+    path: ./ruleset/roblox-ip.mrs
+  block_ads_hagezi_ultimate:
+    behavior: domain
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/ads_hagezi_ultimate.lst
+    interval: 86400
+    path: ./ruleset/block_ads_hagezi_pro.txt
+  block_android_ads_block:
+    behavior: domain
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/android_ads_block.lst
+    interval: 86400
+    path: ./ruleset/block_android_ads_block.txt
+  block_win_spy:
+    behavior: domain
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/win_spy.lst
+    interval: 86400
+    path: ./ruleset/block_win_spy.txt
+  block_xiaomi_smarttv_ads:
+    behavior: domain
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/xiaomi_smarttv_ads.lst
+    interval: 86400
+    path: ./ruleset/block_xiaomi_smarttv_ads.txt
+  block_gambling_block:
+    behavior: domain
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/gambling_block.lst
+    interval: 86400
+    path: ./ruleset/block_gambling_block.txt
+  block_phishing_malware_block:
+    behavior: domain
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/phishing_malware_block.lst
+    interval: 86400
+    path: ./ruleset/block_phishing_malware_block.txt
+  block_telemetry_mobile_block:
+    behavior: domain
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/telemetry_mobile_block.lst
+    interval: 86400
+    path: ./ruleset/block_telemetry_mobile_block.txt
+  block_et_spamhaus_block:
+    behavior: ipcidr
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/subnets/et_spamhaus_block.lst
+    interval: 86400
+    path: ./ruleset/block_et_spamhaus_block.txt
+  block_hagezi_tif_ip_block:
+    behavior: ipcidr
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/subnets/hagezi_tif_ip_block.lst
+    interval: 86400
+    path: ./ruleset/block_hagezi_tif_ip_block.txt
+  block_botnet_attackers_ip_block:
+    behavior: ipcidr
+    type: http
+    format: text
+    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/subnets/botnet_attackers_ip_block.lst
+    interval: 86400
+    path: ./ruleset/block_botnet_attackers_ip_block.txt
+
+# Маршрутизация · первое совпадение
+rules:
+  - IP-CIDR6,::/0,REJECT-DROP,no-resolve
+  - RULE-SET,private-domains,DIRECT
+  - RULE-SET,private-ips,DIRECT,no-resolve
+  - IP-CIDR,192.0.2.3/32,DIRECT,no-resolve
+  - IP-CIDR,192.0.2.4/32,DIRECT,no-resolve
+  - IP-CIDR,192.0.2.5/32,DIRECT,no-resolve
+  - RULE-SET,category-ip-geo-detect,DIRECT
+  - RULE-SET,win-spy,REJECT
+  - RULE-SET,block_ads_hagezi_ultimate,REJECT
+  - RULE-SET,block_android_ads_block,REJECT
+  - RULE-SET,block_win_spy,REJECT
+  - RULE-SET,block_xiaomi_smarttv_ads,REJECT
+  - RULE-SET,block_gambling_block,REJECT
+  - RULE-SET,block_phishing_malware_block,REJECT
+  - RULE-SET,block_telemetry_mobile_block,REJECT
+  - RULE-SET,block_et_spamhaus_block,REJECT
+  - RULE-SET,block_hagezi_tif_ip_block,REJECT
+  - RULE-SET,block_botnet_attackers_ip_block,REJECT
+  - DOMAIN-SUFFIX,ru,DIRECT
+  - DOMAIN-SUFFIX,su,DIRECT
+  - DOMAIN-SUFFIX,xn--p1ai,DIRECT
+  - RULE-SET,torrent-domains,DIRECT
+  - RULE-SET,google-play,PROXY
+  - RULE-SET,twitch-ads,PROXY
+  - RULE-SET,youtube,📺 Youtube
+  - RULE-SET,telegram,PROXY
+  - RULE-SET,github,PROXY
+  - RULE-SET,roblox-domain,🎮 Games
+  - RULE-SET,roblox-ip,🎮 Games
+  - RULE-SET,epicgames,🎮 Games (not blocked)
+  - RULE-SET,origin,🎮 Games (not blocked)
+  - RULE-SET,riot,🎮 Games (not blocked)
+  - RULE-SET,escapefromtarkov,🎮 Games (not blocked)
+  - RULE-SET,steam,🎮 Games (not blocked)
+  - RULE-SET,faceit,🎮 Games (not blocked)
+  - RULE-SET,twitch,DIRECT
+  - RULE-SET,microsoft,DIRECT
+  - RULE-SET,apple,DIRECT
+  - RULE-SET,pinterest,DIRECT
+  - RULE-SET,category-ru,DIRECT
+  - RULE-SET,whitelist,DIRECT
+  - RULE-SET,direct-ips,DIRECT
+  - GEOIP,RU,DIRECT
+  - MATCH,PROXY

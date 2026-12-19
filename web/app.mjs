@@ -167,7 +167,7 @@ function render(){
  section('Стратегия').append(row('Порядок правил',orders[p.order],()=>edit('Порядок правил',p,'order','',orders)),row('Стратегия доменов',p.strategy,()=>edit('Стратегия доменов',p,'strategy','',{AsIs:'AsIs',IPIfNonMatch:'IPIfNonMatch',IPOnDemand:'IPOnDemand'})),toggle('Использовать чанк-файлы','chunk'))
  $('errors').textContent=conflicts(p).join(' · ')
  $('clients').replaceChildren(...targets.map(target=>{
-  const b=button(target,()=>preview(target))
+  const b=button(target==='SSClash'?'SSClash · фрагмент правил':target,()=>preview(target))
   const notes=warnings(p,target)
   b.append(node('small',notes.join(' · ')||'Просмотр и ссылки',notes.length?'blockTitle':'direct'))
   return b
@@ -207,9 +207,12 @@ function copy(label,value){
  const b=button(label,async()=>{await navigator.clipboard.writeText(value);b.textContent='Скопировано'})
  return b
 }
+import {router} from './router.mjs'
+router({$,node,button,dialog,close,select,copy,json,github,api,login:fn=>{if(token)return true;authenticate(fn);return false},track:render})
 function preview(target){
  const output=exportProfile({...p,updated:Math.floor(Date.now()/1000)},target)
  const area=dialog(target)
+ if(target==='SSClash')area.append(button('Полный config.yaml · открыть конструктор роутера',()=>{close();$('router').click()},'primary'),node('small','Ниже только правила клиентского профиля. Файлы .txt содержат списки для Mihomo. Конструктор роутера хранит отдельный YAML.'))
  const url=base+'out/'+p.id+'/'+outputName(target)
  area.append(node('small',warnings(p,target).join(' · ')))
  if(target.startsWith('Prizrak'))area.append(node('small',target.endsWith('Windows')?'Windows · в правила приложений попадут имена процессов, например discord.exe. Пакеты Android исключены.':'Android · в правила приложений попадут имена пакетов, например com.discord. Windows EXE исключены.'))
@@ -467,7 +470,7 @@ function openEditor(editing){
  file.accept='.json,.yaml,.yml,.deeplink,.txt'
  const info=node('small')
  const hint=node('small','SSClash YAML, Xray JSON, Route Studio или роутинг Happ, INCY, Prizrak-Box. Разбор выполняется в браузере.')
- area.append(hint,file,editor,'ID профиля',id,info)
+ area.append(hint,button('SSClash · открыть YAML со всеми группами',()=>{const text=editor.value;close();return $('router').onclick(text)}),file,editor,'ID профиля',id,info)
  let parsed
  const apply=button('Открыть в конструкторе',()=>{
   if(!parsed)return
@@ -489,10 +492,11 @@ function openEditor(editing){
   reset()
   if(file.files[0])editor.value=await file.files[0].text()
  }
- function parse(){
+ async function parse(){
   reset()
   try{
    if(!slug.test(id.value)||(!editing&&Object.hasOwn(all(),id.value)))throw Error('Требуется уникальный ID латиницей в нижнем регистре')
+   if(/^proxy-groups\s*:/m.test(editor.value)){const text=editor.value;close();await $('router').onclick(text);return}
    const {profile,notes}=parseProfile(editor.value,id.value)
    parsed=profile
    const totals=Object.keys(groups).map(k=>groups[k]+' · '+Object.values(group(profile,k)).reduce((sum,list)=>sum+list.length,0))
