@@ -1,3 +1,4 @@
+import {settings,display,text as settingText} from './settings.mjs'
 import {forms,modes,categoryHelp} from './forms.mjs'
 import {intro,describe,explain} from './router-help.mjs'
 import {read,write,part,split,targets,issues,publicYaml} from './router-core.mjs'
@@ -244,7 +245,10 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
    })
   }else{
    const obj=page?data||{}:Object.fromEntries(Object.entries(config).filter(([k])=>!Object.hasOwn(fields,k)))
-   header.append(btn('Редактировать раздел',()=>edit(fields[page],obj,(c,v)=>{
+   const guided=['','dns','sniffer'].includes(page)
+   const setup=k=>settings({config,page,obj,fields,ui,node,btn,input,select,dialog,actions,update},k)
+   if(guided)header.append(btn('Настроить раздел',()=>setup(),'primary'))
+   else header.append(btn('Редактировать раздел',()=>edit(fields[page],obj,(c,v)=>{
     if(page)c[page]=v
     else{for(const k of Object.keys(obj))delete c[k];for(const k of Object.keys(v))if(Object.hasOwn(fields,k))throw Error('Используйте раздел '+k);Object.assign(c,v)}
    })))
@@ -255,8 +259,9 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
     if(sub)center.append(node('p','Откройте карточку, чтобы задать своё название и вставить ссылку от провайдера или из 3x-ui.'))
    }
    for(const [k,v] of Object.entries(obj)){
-    const [title,hint,value]=describe(page,k,v)
+    const [title,hint,value]=guided?settingText(page,k,v):describe(page,k,v)
     const b=btn(title,()=>{
+     if(guided)return setup(k)
      if(page.endsWith('providers'))return provider(page,k)
      const apply=(c,x)=>{if(!Object.hasOwn(x,k))throw Error('Сохраните имя параметра');(page?c[page]:c)[k]=x[k]}
      if(typeof v==='boolean'){
@@ -269,7 +274,8 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
       $('content').prepend(node('p',hint))
      }
     },'router-card')
-    if(value)b.append(node('small',value,'setting-value'))
+    if(guided)b.append(node('span','Настроить ›','manage'))
+    if(value)b.append(node('small',display(k,v)||value,'setting-value'))
     if(page.endsWith('providers'))b.append(node('span','Изменить ›','manage'))
     if(page==='proxy-providers')b.append(node('small',v.url?'Ссылка добавлена':'Ссылка не указана · нажмите для настройки','setting-value'))
     b.append(node('small',hint),node('code',k))

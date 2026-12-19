@@ -49,3 +49,18 @@ dialog:has(.field) #content{margin:8px 0 18px}
 .catalog-row .catalog-item{padding-right:94px}
 #content .catalog-row a{position:absolute;right:9px;top:50%;transform:translateY(-50%);margin:0;padding:7px;border-radius:7px;background:#392c40;font-size:13px}
 @media(max-width:500px){.catalog-item{grid-template-columns:1fr}}
+.setting-panel{background:#242331;border:1px solid #423e52;border-radius:14px;padding:16px;margin:12px 0;min-width:0}
+.setting-panel>strong{font-size:17px}
+.setting-panel>small{line-height:1.55;color:#cbc6dc}
+.setting-box{padding:10px 14px;border:1px solid #49445c;border-radius:10px;margin:10px 0;background:#1a1926}
+.setting-box .setting-box{background:#252336}
+.setting-box .field{margin:4px 0!important}
+.setting-panel .remove-row,.setting-panel .add-row{padding:6px 11px;font-size:14px;margin:4px 0}
+.setting-panel .remove-row{color:#ffabbf}
+.setting-panel .add-row{color:#93e5d6}
+.setting-panel .tick{color:#a7e9da;cursor:pointer}
+dialog:has(.setting-panel){width:min(740px,96vw);padding:0 18px}
+dialog:has(.setting-panel)>.head,dialog:has(.setting-panel) #actions{position:sticky;z-index:2;background:#1e1d29;padding:14px 0}
+dialog:has(.setting-panel)>.head{top:0;border-bottom:1px solid #413c50}
+dialog:has(.setting-panel) #actions{bottom:0;border-top:1px solid #413c50}
+@media(max-width:540px){.setting-box,.setting-panel{padding:10px}dialog:has(.setting-panel){padding:0 10px}}
