@@ -13,3 +13,9 @@ main[hidden]{display:none}
 .router-card small{color:#c3b9d1;margin-top:4px}
 #content label input:not([type=checkbox]),#content label select{width:100%;margin-top:5px}
 @media(max-width:660px){.router .head h1{flex-basis:100%}.route-line{grid-template-columns:22px minmax(0,1fr) 32px 32px}}
+.router code{display:block;color:#b5adc9;font:12px/1.45 Consolas,monospace;margin-top:6px;overflow-wrap:anywhere}
+.router .router-card .setting-value{white-space:pre-line;color:#88e8db;font-weight:600;line-height:1.55}
+.router .route-line small{margin-top:3px}
+.router .route-line small:not(.direct,.blockTitle){color:#c8bfd7}
+.router .head h1{min-width:0}
+@media(max-width:1100px){.router .head h1{flex-basis:100%;font-size:23px}.router .head{gap:7px}.router .head button{font-size:14px}}

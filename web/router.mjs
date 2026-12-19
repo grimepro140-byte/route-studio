@@ -1,3 +1,4 @@
+import {intro,describe,explain} from './router-help.mjs'
 import {read,write,part,split,targets,issues,publicYaml} from './router-core.mjs'
 import {load,JSON_SCHEMA} from './js-yaml.mjs'
 import {viewer,projects,base,slug} from './core.mjs'
@@ -14,7 +15,7 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
  const input=(v='')=>{const el=node('input');el.value=v;return el}
  const label=(title,el)=>{const l=node('label',title);l.append(el);return l}
  const actions=(...a)=>$('actions').append(btn('Отмена',close),...a)
- const fields={'':'Основное',dns:'DNS',profile:'Состояние',sniffer:'Sniffer','proxy-providers':'Подписки','proxy-groups':'Группы','rule-providers':'Источники правил',rules:'Маршрутизация'}
+ const fields={'':'Основное',dns:'DNS',profile:'Состояние',sniffer:'Распознавание доменов','proxy-providers':'Подписки','proxy-groups':'Группы','rule-providers':'Источники правил',rules:'Маршрутизация'}
  const store=(next,reset=false)=>{
   const raw=write(next)
   const checked=read(raw)
@@ -58,7 +59,10 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
   const area=dialog(i==null?'Новое правило':'Правило № '+(i+1))
   const r=split(config.rules[i]||'DOMAIN-SUFFIX,example.org,DIRECT')
   const expr=input(r.expr),to=dest(r.target),flags=input(r.flags.join(','))
-  area.append(label('Условие Mihomo',expr),label('Направление',to),label('Параметры после направления',flags))
+  const help=node('p')
+  const refresh=()=>help.textContent=explain({expr:expr.value,target:to.value,flags:flags.value.split(',')}).filter(Boolean).join(' · ')
+  expr.oninput=to.onchange=flags.oninput=refresh;refresh()
+  area.append(help,node('small','Например, DOMAIN-SUFFIX,example.org охватывает сайт и поддомены. RULE-SET выбирает список из раздела «Источники правил».'),label('Условие Mihomo',expr),label('Направление',to),label('Параметры после направления',flags))
   if(i!=null)actions(btn('Удалить',()=>update(c=>c.rules.splice(i,1)),'blockTitle'))
   else actions()
   $('actions').append(btn('Сохранить',()=>{
@@ -147,17 +151,24 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
   const header=node('div','','head')
   header.append(node('h1',fields[page]))
   center.replaceChildren(header)
+  if(intro[page])center.append(node('p',intro[page]+(page==='sniffer'?' В Mihomo этот раздел называется Sniffer.':'')))
   const data=config[page]
   if(page==='rules'){
-   header.append(btn('＋ Правило',()=>rule()),btn('＋ MRS',catalog,'primary'))
-   center.append(node('p','Первое совпадение определяет маршрут. Перетащите строку или используйте стрелки.'))
+   header.append(btn('＋ Правило',()=>rule()),btn('＋ Список MRS',catalog,'primary'))
+   center.append(node('p','Роутер проверяет правила сверху вниз. Если сайт попал в два списка, сработает первое подходящее правило. Перемещайте строки стрелками или мышью.'))
    config.rules.forEach((v,i)=>{
-    const line=node('div','','route-line'),r=split(v),b=btn(r.expr,()=>rule(i))
-    b.append(node('small',[r.target,...r.flags].join(' · '),'direct'))
+    const line=node('div','','route-line'),r=split(v),[name,action,note]=explain(r),b=btn(name,()=>rule(i))
+    b.append(node('small','→ '+action,r.target.startsWith('REJECT')?'blockTitle':'direct'))
+    if(note)b.append(node('small',note))
+    b.append(node('code',v))
+
+
     line.append(node('small',i+1),b,btn('↑',()=>move(i,i-1)),btn('↓',()=>move(i,i+1)))
     line.draggable=true;line.ondragstart=()=>moving=i;line.ondragend=()=>moving=null
     line.ondragover=e=>e.preventDefault()
     line.ondrop=e=>{e.preventDefault();if(moving!=null)move(moving,i)}
+    line.children[2].ariaLabel='Поднять правило '+(i+1)
+    line.children[3].ariaLabel='Опустить правило '+(i+1)
     center.append(line)
    })
   }else if(page==='proxy-groups'){
@@ -213,8 +224,21 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
     }
    }
    for(const [k,v] of Object.entries(obj)){
-    const b=btn(k,()=>edit(k,{[k]:v},(c,x)=>{if(!Object.hasOwn(x,k))throw Error('Сохраните имя параметра');(page?c[page]:c)[k]=x[k]}),'router-card')
-    b.append(node('small',page.includes('providers')?[v.type,v.format,v.behavior,v.interval&&v.interval+' с'].filter(Boolean).join(' · '):typeof v==='object'?Object.keys(v||{}).length+' параметров':String(v)))
+    const [title,hint,value]=describe(page,k,v)
+    const b=btn(title,()=>{
+     const apply=(c,x)=>{if(!Object.hasOwn(x,k))throw Error('Сохраните имя параметра');(page?c[page]:c)[k]=x[k]}
+     if(typeof v==='boolean'){
+      const area=dialog(title),check=input()
+      check.type='checkbox';check.checked=v
+      area.append(node('p',hint),label('Включить ',check),node('code',k))
+      actions(btn('Применить',()=>update(c=>apply(c,{[k]:check.checked})),'primary'))
+     }else{
+      edit(title,{[k]:v},apply)
+      $('content').prepend(node('p',hint))
+     }
+    },'router-card')
+    if(value)b.append(node('small',value,'setting-value'))
+    b.append(node('small',hint),node('code',k))
     center.append(b)
    }
   }
