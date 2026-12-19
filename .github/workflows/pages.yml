@@ -19,6 +19,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - run: node build.mjs
+      - name: Check router editor and imports
+        run: |
+          node test-router.mjs
+          node test-import.mjs
+      - name: Validate SSClash templates and public routers with Mihomo
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl -fsSL --retry 3 --max-time 120 'https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-compatible-v1.19.35.gz' -o mihomo.gz
+          echo '798912cbd19709af3851cfa774870c60750f6475d78dbf3379b56c68cd81ed6f  mihomo.gz' | sha256sum -c -
+          gzip -d mihomo.gz
+          chmod +x mihomo
+          cd "$GITHUB_WORKSPACE"
+          shopt -s nullglob
+          for file in web/router-template.yaml web/routers/*/config.yaml; do
+            echo "Testing $file"
+            timeout 120 "$work/mihomo" -t -d "$work" -f "$PWD/$file"
+          done
       - run: python3 build.py
       - uses: actions/upload-pages-artifact@v5.0.0
         with:

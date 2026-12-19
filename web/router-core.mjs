@@ -1,3 +1,4 @@
+import {checkConfig} from './audit.mjs'
 import {load,dump,JSON_SCHEMA} from './js-yaml.mjs'
 export function read(text){
  const c=load(text,{schema:JSON_SCHEMA})
@@ -34,7 +35,7 @@ export function split(line){
 }
 export const targets=c=>[...new Set(['DIRECT','REJECT','REJECT-DROP','PASS',...c['proxy-groups'].map(g=>g.name),...(c.proxies||[]).map(x=>x.name)])]
 export function issues(c){
- const out=[],names=targets(c),groups=new Map(),paths=new Set()
+ const out=checkConfig(c),names=targets(c),groups=new Map(),paths=new Set()
  for(const g of c['proxy-groups']){
   if(groups.has(g.name))out.push('Дубликат группы '+g.name)
   groups.set(g.name,g)
@@ -64,16 +65,35 @@ export function issues(c){
  })
  return out
 }
-export function publicYaml(c){
+export function errors(c){
+ return [...new Set(issues(c).filter(t=>!t.startsWith('Добавьте подписку ')))]
+}
+export function validateRouter(c){
+ const problems=errors(c)
+ if(problems.length)throw Error('Исправьте перед экспортом.\n'+problems.join('\n'))
+}
+export const ipRules=c=>c.rules.flatMap((r,i)=>/(?:^|\()\s*(?:SRC-)?IP-CIDR6?\s*,/i.test(r)&&!/^IP-CIDR6?,(?:::|0\.0\.0\.0)\/0,/.test(r)?[i]:[])
+export const allowedHeaders=['user-agent','x-device-os','x-ver-os','x-device-model']
+export function publicYaml(c,{include=[],headers=[]}={}){
+ validateRouter(c)
  const x=structuredClone(c)
+ if(Object.values(x['sub-rules']||{}).some(rules=>ipRules({rules}).length))throw Error('Проверьте IP во вложенных правилах перед публикацией. Уберите их из публичной копии.')
+ const sensitive=ipRules(x)
+ x.rules=x.rules.filter((_,i)=>!sensitive.includes(i)||include.includes(i))
+ if(!x.rules.length)throw Error('В публичной версии не осталось правил')
  for(const d of Object.values(x['proxy-providers']||{})){
   if(d.type!=='http')throw Error('Для публикации оставьте только HTTP-подписки')
   d.url=''
+  const safe=Object.entries(d.header||{}).filter(([k])=>allowedHeaders.includes(k.toLowerCase())&&headers.includes(k))
   delete d.header
+  if(safe.length)d.header=Object.fromEntries(safe)
   delete d.payload
  }
  if(x.proxies?.length)throw Error('Уберите персональные узлы proxies перед публикацией')
+ validateRouter(x)
  const text=write(x)
- if(/(?:password|token|secret|uuid|authorization|private-key|authentication|api-key|headers?|cookie)\s*['"]?\s*:/im.test(text)||/https?:\/\/[^\s]*[?@]/i.test(text))throw Error('Проверьте секреты, заголовки и параметры URL перед публикацией')
+ const check=structuredClone(x)
+ for(const d of Object.values(check['proxy-providers']||{}))delete d.header
+ if(/(?:password|token|secret|uuid|authorization|private-key|authentication|api-key|headers?|cookie)\s*['"]?\s*:/im.test(write(check))||/https?:\/\/[^\s]*[?@]|Bearer\s+/i.test(text))throw Error('Проверьте секреты, заголовки и параметры URL перед публикацией')
  return text
 }

@@ -35,8 +35,10 @@ assert.equal(b.profile.block.sites.length,1)
 assert.equal(b.profile.direct.ips[0],'geoip:private')
 assert.ok(b.profile.proxy&&b.notes.join('').includes('№ 4'))
 assert.ok(!/secret|skip.me/.test(JSON.stringify(b)))
-for(const file of ['profiles/home.json','web/out/home/ssclash.yaml','web/out/home/happ.deeplink','web/out/home/incy.deeplink','web/out/home/prizrak-windows.deeplink']){
- assert.equal(parse(readFileSync(file,'utf8')).profile.proxyRules.cats[0],'tachyon:geosite:youtube')
+const empty=()=>({cats:[],sites:[],ips:[]})
+const sample={id:'sample',name:'Test',remote:'DoU 8.8.8.8',local:'DoU 77.88.8.8',strategy:'AsIs',order:'block-proxy-direct',hosts:[],proxy:true,fake:false,chunk:true,block:empty(),direct:empty(),proxyRules:{...empty(),cats:['tachyon:geosite:youtube']}}
+for(const raw of [JSON.stringify(sample),...['SSClash','Happ','INCY','Prizrak-Windows'].map(k=>exportProfile(sample,k))]){
+ assert.equal(parse(raw).profile.proxyRules.cats[0],'tachyon:geosite:youtube')
 }
 assert.throws(()=>parse('rules: ['))
 assert.throws(()=>parse('{"routing":{"rules":[]}}'))
