@@ -148,6 +148,9 @@ function render(){
  revision++
  $('result').textContent=''
  $('profiles').replaceChildren(...Object.values(all()).map(x=>button(x.name,()=>choose(x.id),x.id===p.id?'active':'')))
+ $('remove').textContent=drafts[p.id]?(published.some(x=>x.id===p.id)?'Удалить черновик':'Удалить профиль'):'Удалить с GitHub'
+ $('remove').disabled=!drafts[p.id]&&published.length<=1
+ $('remove').title=$('remove').disabled?'Сначала опубликуйте другой профиль, чтобы сайт мог открыться после удаления':''
  $('state').textContent=drafts[p.id]?'Черновик в этом браузере':'Опубликованный профиль'
  $('name').textContent=p.name
  $('settings').replaceChildren()
@@ -209,8 +212,15 @@ function preview(target){
  const area=dialog(target)
  const url=base+'out/'+p.id+'/'+outputName(target)
  area.append(node('small',warnings(p,target).join(' · ')))
+ if(target.startsWith('Prizrak'))area.append(node('small',target.endsWith('Windows')?'Windows · в правила приложений попадут имена процессов, например discord.exe. Пакеты Android исключены.':'Android · в правила приложений попадут имена пакетов, например com.discord. Windows EXE исключены.'))
+ if(target==='INCY'){
+  area.append(node('h3','3x-ui · INCY'),node('p','В настройках подписки откройте INCY и включите маршрутизацию. Вставьте URL JSON в «Правила маршрутизации», сохраните настройки и обновите подписку в INCY.'))
+  if(published.some(x=>x.id===p.id))area.append(copy('Копировать URL JSON для 3x-ui',base+'out/'+p.id+'/incy.json'))
+  else area.append(node('small','Постоянный URL JSON появится после публикации.'))
+  area.append(node('small','Если в панели есть только раздел Happ, импортируйте диплинк вручную в INCY.'))
+ }
  if(published.some(x=>x.id===p.id)){
-  area.append(node('h3','Последняя публикация'),link('Открыть файл',url),copy('Копировать URL',url))
+  area.append(node('h3',target==='INCY'?'Диплинк для ручного импорта':'Последняя публикация'),link('Открыть файл',url),copy('Копировать URL',url))
   if(target==='Happ')area.append(node('small','3x-ui · вставьте этот HTTPS URL в «Правила маршрутизации» для Happ.'))
  }
  area.append(node('h3','Предпросмотр текущих настроек'),node('pre',output))
@@ -307,6 +317,13 @@ async function track(id,sha,text){
   if(run.status!=='completed')continue
   if(run.conclusion!=='success')throw Error('Профиль записан, сборка завершилась со статусом '+run.conclusion+'.')
   const latest=await json('profiles.json?build='+sha)
+  if(text===null){
+   if(latest.some(x=>x.id===id)||!latest.length)continue
+   published=latest
+   choose(Object.hasOwn(all(),p.id)?p.id:latest[0].id)
+   progress.replaceChildren(link('Удалено · '+id,run.html_url))
+   return
+  }
   if(!latest.some(x=>x.id===id&&clean(x)===text))continue
   published=latest
   if(drafts[id]&&clean(drafts[id])===text){
@@ -365,6 +382,37 @@ async function publish(){
  }
 }
 $('publish').onclick=publish
+async function removeProfile(){
+ if(busy)return
+ const {id,name}=p
+ const original=published.find(x=>x.id===id)
+ if(Object.hasOwn(drafts,id)){
+  if(!confirm('Удалить черновик «'+name+'» из этого браузера? '+(original?'Откроется опубликованная версия.':'Отменить удаление нельзя.')))return
+  delete drafts[id]
+  delete initial[id]
+  localStorage.setItem(storage,JSON.stringify(drafts))
+  localStorage.setItem(storage+'-base',JSON.stringify(initial))
+  choose(original?id:published[0].id)
+  return
+ }
+ if(!original||published.length<=1)return
+ if(!token){authenticate(()=>{if(p.id===id)removeProfile()});return}
+ if(!confirm('Удалить опубликованный профиль «'+name+'» ('+id+') из GitHub? После сборки ссылки перестанут работать. История коммитов сохранится.'))return
+ try{
+  busy=true
+  $('publish').disabled=loginButton.disabled=true
+  const path=api+'/contents/profiles/'+id+'.json'
+  const current=await github(path)
+  if(!current||clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(current.content),x=>x.charCodeAt(0)))))!==clean(original))throw Error('Профиль изменился. Обновите страницу.')
+  const files=await github(api+'/contents/profiles')
+  if(!files.some(f=>f.type==='file'&&f.name.endsWith('.json')&&f.name!==id+'.json'))throw Error('Нельзя удалить последний опубликованный профиль.')
+  const saved=await github(path,{method:'DELETE',body:JSON.stringify({branch:'main',message:'Remove profile '+id,sha:current.sha})})
+  progress.replaceChildren(link('Удаление · ожидаю сборку',saved.commit.html_url))
+  await track(id,saved.commit.sha,null)
+ }catch(e){progress.textContent=e.message}
+ finally{busy=false;$('publish').disabled=loginButton.disabled=false}
+}
+$('remove').onclick=removeProfile
 
 $('history').onclick=async()=>{
  const area=dialog('История профиля')

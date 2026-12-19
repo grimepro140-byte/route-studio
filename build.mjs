@@ -11,8 +11,13 @@ for(const file of readdirSync('profiles').filter(x=>x.endsWith('.json'))){
  for(const target of targets){
   const output=exportProfile(p,target)
   writeFileSync(dir+outputName(target),output)
+  if(target==='INCY'){
+   const data=Buffer.from(output.slice('incy://routing/onadd/'.length),'base64').toString('utf8')
+   writeFileSync(dir+'incy.json',JSON.stringify(JSON.parse(data),null,2))
+  }
   console.log(p.id,target,warnings(p,target))
  }
  profiles.push(p)
 }
 writeFileSync('web/profiles.json',JSON.stringify(profiles))
+
