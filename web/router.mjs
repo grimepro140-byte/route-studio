@@ -1,3 +1,4 @@
+import {preferMRS} from './prefer-mrs.mjs'
 import {diff,testSource} from './audit.mjs'
 import {settings,display,text as settingText} from './settings.mjs'
 import {forms,modes,categoryHelp} from './forms.mjs'
@@ -39,7 +40,16 @@ export function router({$,node,button,dialog,close,select,copy,json,github,api,l
    const res=await fetch('router-template.yaml')
    if(!res.ok)throw Error('Шаблон недоступен')
    template=await res.text()
-   config=read(localStorage.getItem(key)||template)
+   const saved=localStorage.getItem(key)
+   config=read(saved||template)
+   const original=structuredClone(config)
+   const upgraded=preferMRS(config)
+   if(upgraded&&saved){
+    localStorage.setItem(key+'-before-mrs',saved)
+    localStorage.setItem(key,write(config))
+    undo.push(original)
+   }
+
   }
   clients.hidden=true;root.hidden=false;draw()
  }

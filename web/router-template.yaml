@@ -302,73 +302,73 @@ rule-providers:
   block_ads_hagezi_ultimate:
     behavior: domain
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/ads_hagezi_ultimate.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geosite/ads_hagezi_ultimate.mrs
     interval: 86400
-    path: ./ruleset/block_ads_hagezi_pro.txt
+    path: ./ruleset/block_ads_hagezi_pro.mrs
   block_android_ads_block:
     behavior: domain
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/android_ads_block.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geosite/android_ads_block.mrs
     interval: 86400
-    path: ./ruleset/block_android_ads_block.txt
+    path: ./ruleset/block_android_ads_block.mrs
   block_win_spy:
     behavior: domain
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/win_spy.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geosite/win_spy.mrs
     interval: 86400
-    path: ./ruleset/block_win_spy.txt
+    path: ./ruleset/block_win_spy.mrs
   block_xiaomi_smarttv_ads:
     behavior: domain
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/xiaomi_smarttv_ads.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geosite/xiaomi_smarttv_ads.mrs
     interval: 86400
-    path: ./ruleset/block_xiaomi_smarttv_ads.txt
+    path: ./ruleset/block_xiaomi_smarttv_ads.mrs
   block_gambling_block:
     behavior: domain
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/gambling_block.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geosite/gambling_block.mrs
     interval: 86400
-    path: ./ruleset/block_gambling_block.txt
+    path: ./ruleset/block_gambling_block.mrs
   block_phishing_malware_block:
     behavior: domain
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/phishing_malware_block.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geosite/phishing_malware_block.mrs
     interval: 86400
-    path: ./ruleset/block_phishing_malware_block.txt
+    path: ./ruleset/block_phishing_malware_block.mrs
   block_telemetry_mobile_block:
     behavior: domain
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/domains/telemetry_mobile_block.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geosite/telemetry_mobile_block.mrs
     interval: 86400
-    path: ./ruleset/block_telemetry_mobile_block.txt
+    path: ./ruleset/block_telemetry_mobile_block.mrs
   block_et_spamhaus_block:
     behavior: ipcidr
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/subnets/et_spamhaus_block.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geoip/et_spamhaus_block.mrs
     interval: 86400
-    path: ./ruleset/block_et_spamhaus_block.txt
+    path: ./ruleset/block_et_spamhaus_block.mrs
   block_hagezi_tif_ip_block:
     behavior: ipcidr
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/subnets/hagezi_tif_ip_block.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geoip/hagezi_tif_ip_block.mrs
     interval: 86400
-    path: ./ruleset/block_hagezi_tif_ip_block.txt
+    path: ./ruleset/block_hagezi_tif_ip_block.mrs
   block_botnet_attackers_ip_block:
     behavior: ipcidr
     type: http
-    format: text
-    url: https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/subnets/botnet_attackers_ip_block.lst
+    format: mrs
+    url: https://grimepro140-byte.github.io/tachyon-dat/geoip/botnet_attackers_ip_block.mrs
     interval: 86400
-    path: ./ruleset/block_botnet_attackers_ip_block.txt
+    path: ./ruleset/block_botnet_attackers_ip_block.mrs
 
 # Маршрутизация · первое совпадение
 rules:

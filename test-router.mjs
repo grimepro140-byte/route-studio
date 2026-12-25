@@ -54,3 +54,21 @@ assert.equal(shared.rules[3],c.rules[4])
 assert.ok(!diff(c,d).join('').includes('Example'))
 assert.equal(await testSource({type:'file'}),'Локальный источник')
 console.log('Router checks passed')
+import {preferMRS} from './web/prefer-mrs.mjs'
+const original=read(fs.readFileSync('web/router-template.yaml','utf8'))
+for(const d of Object.values(original['rule-providers'])){
+ if(!d.url.startsWith('https://grimepro140-byte.github.io/tachyon-dat/'))continue
+ const m=/\/(geosite|geoip)\/([^/]+)\.mrs$/.exec(d.url)
+ if(!m)continue
+ d.url='https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/'+(m[1]==='geoip'?'subnets/':'domains/')+m[2]+'.lst'
+ d.format='text';d.path=d.path.replace(/\.mrs$/,'.txt')
+}
+const was=structuredClone(original)
+assert.equal(preferMRS(original),10)
+assert.equal(preferMRS(original),0)
+for(const key of Object.keys(was))if(key!=='rule-providers')assert.deepEqual(original[key],was[key])
+for(const [id,d] of Object.entries(was['rule-providers'])){
+ const after=original['rule-providers'][id]
+ if(d.url.includes('tachyon-lists'))assert.deepEqual(Object.keys(after).filter(k=>!['url','format','path'].includes(k)).map(k=>[k,after[k]]),Object.keys(d).filter(k=>!['url','format','path'].includes(k)).map(k=>[k,d[k]]))
+ else assert.deepEqual(after,d)
+}

@@ -207,7 +207,7 @@ function copy(label,value){
  const b=button(label,async()=>{await navigator.clipboard.writeText(value);b.textContent='Скопировано'})
  return b
 }
-import {router} from './router.mjs?v=audit8'
+import {router} from './router.mjs?v=mrs9'
 router({$,node,button,dialog,close,select,copy,json,github,api,login:fn=>{if(token)return true;authenticate(fn);return false},track:render})
 function preview(target){
  const output=exportProfile({...p,updated:Math.floor(Date.now()/1000)},target)
